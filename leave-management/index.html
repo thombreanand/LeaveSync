@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeaveSync — Employee Leave Management</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗓️</text></svg>" />
+</head>
+<body>
+
+<!-- ========== TOAST CONTAINER ========== -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ==========================================
+     LOGIN PAGE
+     ========================================== -->
+<div id="loginPage" class="login-page hidden">
+  <div class="login-art">
+    <div class="login-art-logo">Leave<span>Sync</span></div>
+    <div class="login-art-tagline">Leave Management Platform</div>
+    <ul class="login-art-features">
+      <li><div class="feat-icon">📋</div><span>Submit &amp; track leave requests with ease</span></li>
+      <li><div class="feat-icon">✅</div><span>Streamlined manager approval workflow</span></li>
+      <li><div class="feat-icon">📊</div><span>Real-time leave balance tracking</span></li>
+      <li><div class="feat-icon">📅</div><span>Team leave calendar visibility</span></li>
+    </ul>
+  </div>
+
+  <div class="login-form-panel">
+    <div class="login-form-inner">
+      <h2>Welcome back</h2>
+      <p>Sign in to your LeaveSync account</p>
+
+      <div class="demo-accounts">
+        <strong>🔑 Demo Credentials</strong>
+        <span><b>Manager:</b> manager@company.com / manager123</span>
+        <span><b>Employee:</b> bob@company.com / bob123</span>
+      </div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginEmail">Email Address</label>
+          <input type="email" id="loginEmail" placeholder="you@company.com" autocomplete="email" />
+          <div class="input-error"></div>
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password" />
+          <div class="input-error"></div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:8px">Sign In →</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ==========================================
+     MAIN APP LAYOUT
+     ========================================== -->
+<div id="appLayout" class="app-layout hidden">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h1>Leave<span>Sync</span></h1>
+      <p>Leave Management</p>
+    </div>
+
+    <div class="sidebar-user">
+      <div class="sidebar-avatar" id="sidebarAvatar">AB</div>
+      <div class="sidebar-user-info">
+        <h4 id="sidebarUserName">User Name</h4>
+        <span id="sidebarUserRole">employee</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">Overview</div>
+      <button class="nav-item active" data-nav="dashboard" onclick="navigate('dashboard')">
+        <span class="nav-icon">🏠</span> Dashboard
+      </button>
+
+      <div class="nav-section-title">Leave</div>
+      <button class="nav-item" data-nav="my-leaves" onclick="navigate('my-leaves')">
+        <span class="nav-icon">📄</span> My Leaves
+      </button>
+      <button class="nav-item" data-nav="apply" onclick="navigate('apply')">
+        <span class="nav-icon">✍️</span> Apply for Leave
+      </button>
+      <button class="nav-item manager-only" data-nav="approvals" onclick="navigate('approvals')">
+        <span class="nav-icon">✅</span> Approvals
+        <span class="nav-badge hidden" id="approvalsBadge">0</span>
+      </button>
+
+      <div class="nav-section-title">Reports</div>
+      <button class="nav-item" data-nav="calendar" onclick="navigate('calendar')">
+        <span class="nav-icon">📅</span> Leave Calendar
+      </button>
+      <button class="nav-item manager-only" data-nav="employees" onclick="navigate('employees')">
+        <span class="nav-icon">👥</span> Employees
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="btn btn-outline" id="logoutBtn" style="width:100%;justify-content:center">
+        🚪 Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-gold" onclick="navigate('apply')">+ Apply Leave</button>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- ===== DASHBOARD PAGE ===== -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card" style="--card-accent: var(--navy)">
+            <div class="stat-card-label">Total Requests</div>
+            <div class="stat-card-value" id="statTotal">0</div>
+            <div class="stat-card-sub">All time</div>
+          </div>
+          <div class="stat-card" style="--card-accent: var(--pending)">
+            <div class="stat-card-label">Pending</div>
+            <div class="stat-card-value" id="statPending">0</div>
+            <div class="stat-card-sub">Awaiting review</div>
+          </div>
+          <div class="stat-card" style="--card-accent: var(--success)">
+            <div class="stat-card-label">Approved</div>
+            <div class="stat-card-value" id="statApproved">0</div>
+            <div class="stat-card-sub">Confirmed leaves</div>
+          </div>
+          <div class="stat-card" style="--card-accent: var(--danger)">
+            <div class="stat-card-label">Rejected</div>
+            <div class="stat-card-value" id="statRejected">0</div>
+            <div class="stat-card-sub">Not approved</div>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <div>
+            <h2>Leave Balances</h2>
+            <p>Your available leave days for this year</p>
+          </div>
+        </div>
+        <div class="balance-grid">
+          <div class="balance-card">
+            <div class="balance-icon">🌴</div>
+            <div class="balance-type">Vacation</div>
+            <div class="balance-days" id="balVacation">15<span> / 15 days</span></div>
+            <div class="balance-bar"><div class="balance-bar-fill" id="barVacation" style="width:100%"></div></div>
+          </div>
+          <div class="balance-card">
+            <div class="balance-icon">🤒</div>
+            <div class="balance-type">Sick Leave</div>
+            <div class="balance-days" id="balSick">10<span> / 10 days</span></div>
+            <div class="balance-bar"><div class="balance-bar-fill" id="barSick" style="width:100%"></div></div>
+          </div>
+          <div class="balance-card">
+            <div class="balance-icon">👤</div>
+            <div class="balance-type">Personal</div>
+            <div class="balance-days" id="balPersonal">5<span> / 5 days</span></div>
+            <div class="balance-bar"><div class="balance-bar-fill" id="barPersonal" style="width:100%"></div></div>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-card-header">
+            <h3>Recent Requests</h3>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Type</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Days</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="recentRequestsBody">
+              <tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📭</div><h4>Loading...</h4></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== MY LEAVES PAGE ===== -->
+      <div class="page" id="page-my-leaves">
+        <div class="section-header">
+          <div><h2>My Leave Requests</h2><p>Track all your submitted leave requests</p></div>
+          <button class="btn btn-gold" onclick="navigate('apply')">+ New Request</button>
+        </div>
+
+        <div class="filters">
+          <select class="filter-select" id="filterStatus">
+            <option value="">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <select class="filter-select" id="filterType">
+            <option value="">All Types</option>
+            <option value="vacation">Vacation</option>
+            <option value="sick">Sick Leave</option>
+            <option value="personal">Personal</option>
+            <option value="maternity">Maternity</option>
+            <option value="paternity">Paternity</option>
+          </select>
+        </div>
+
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Days</th>
+                <th>Status</th>
+                <th>Manager Comment</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="myLeavesBody">
+              <tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🗒️</div><h4>Loading...</h4></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== APPLY LEAVE PAGE ===== -->
+      <div class="page" id="page-apply">
+        <div class="section-header">
+          <div><h2>Apply for Leave</h2><p>Submit a new leave request for approval</p></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 320px;gap:24px;align-items:start">
+          <div class="table-card" style="padding:28px">
+            <form id="applyLeaveForm">
+              <div class="form-group">
+                <label for="applyType">Leave Type *</label>
+                <select id="applyType">
+                  <option value="">Select leave type...</option>
+                  <option value="vacation">🌴 Vacation</option>
+                  <option value="sick">🤒 Sick Leave</option>
+                  <option value="personal">👤 Personal</option>
+                  <option value="maternity">🤱 Maternity Leave</option>
+                  <option value="paternity">👶 Paternity Leave</option>
+                </select>
+                <div class="input-error"></div>
+              </div>
+
+              <div class="two-col-form">
+                <div class="form-group">
+                  <label for="applyStart">Start Date *</label>
+                  <input type="date" id="applyStart" />
+                  <div class="input-error"></div>
+                </div>
+                <div class="form-group">
+                  <label for="applyEnd">End Date *</label>
+                  <input type="date" id="applyEnd" />
+                  <div class="input-error"></div>
+                </div>
+              </div>
+
+              <div style="text-align:right;margin-top:-12px;margin-bottom:16px;font-size:0.85rem;font-weight:600" id="applyDaysPreview"></div>
+
+              <div class="form-group">
+                <label for="applyReason">Reason for Leave *</label>
+                <textarea id="applyReason" placeholder="Please describe the reason for your leave request..."></textarea>
+                <div class="input-error"></div>
+              </div>
+
+              <div style="display:flex;gap:12px;margin-top:8px">
+                <button type="submit" class="btn btn-primary" style="flex:1">Submit Request →</button>
+                <button type="reset" class="btn btn-outline">Clear</button>
+              </div>
+            </form>
+          </div>
+
+          <div>
+            <div class="table-card" style="padding:24px">
+              <h3 style="font-family:'Playfair Display',serif;font-size:1rem;color:var(--navy);margin-bottom:16px">Available Balance</h3>
+              <div style="display:flex;flex-direction:column;gap:14px">
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--cream);border-radius:8px">
+                  <span style="font-size:0.85rem;color:var(--text-mid)">🌴 Vacation</span>
+                  <strong style="color:var(--navy)" id="availVacation">—</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--cream);border-radius:8px">
+                  <span style="font-size:0.85rem;color:var(--text-mid)">🤒 Sick Leave</span>
+                  <strong style="color:var(--navy)" id="availSick">—</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--cream);border-radius:8px">
+                  <span style="font-size:0.85rem;color:var(--text-mid)">👤 Personal</span>
+                  <strong style="color:var(--navy)" id="availPersonal">—</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-card" style="padding:24px;margin-top:16px">
+              <h3 style="font-family:'Playfair Display',serif;font-size:1rem;color:var(--navy);margin-bottom:12px">💡 Tips</h3>
+              <ul style="font-size:0.83rem;color:var(--text-mid);line-height:1.9;padding-left:16px">
+                <li>Weekends are not counted as leave days</li>
+                <li>Requests need manager approval</li>
+                <li>Apply at least 3 days in advance for vacation</li>
+                <li>Sick leave can be applied retroactively</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== APPROVALS PAGE (Manager Only) ===== -->
+      <div class="page manager-only" id="page-approvals">
+        <div class="section-header">
+          <div><h2>Leave Approvals</h2><p>Review and process employee leave requests</p></div>
+        </div>
+
+        <div class="filters">
+          <select class="filter-select" id="approvalFilterStatus">
+            <option value="pending">⏳ Pending</option>
+            <option value="approved">✅ Approved</option>
+            <option value="rejected">❌ Rejected</option>
+            <option value="">All Requests</option>
+          </select>
+        </div>
+
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Type</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Days</th>
+                <th>Status</th>
+                <th>Reason</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="approvalsBody">
+              <tr><td colspan="8"><div class="empty-state"><div class="empty-icon">✅</div><h4>Loading...</h4></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== CALENDAR PAGE ===== -->
+      <div class="page" id="page-calendar">
+        <div class="section-header">
+          <div><h2>Leave Calendar</h2><p>Team leave schedule overview</p></div>
+        </div>
+
+        <div class="calendar-wrapper">
+          <div class="calendar-header">
+            <h3 id="calMonthLabel">Month Year</h3>
+            <div class="calendar-nav">
+              <button class="cal-btn" id="calPrev">←</button>
+              <button class="cal-btn" id="calNext">→</button>
+            </div>
+          </div>
+
+          <div class="calendar-grid">
+            <div class="calendar-days-header">
+              <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+            </div>
+            <div class="calendar-body" id="calBody"></div>
+          </div>
+
+          <div class="cal-legend">
+            <div class="cal-legend-item">
+              <div class="cal-legend-dot" style="background:var(--navy)"></div> Today
+            </div>
+            <div class="cal-legend-item">
+              <div class="cal-legend-dot" style="background:rgba(201,168,76,0.4)"></div> Has approved leave
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== EMPLOYEES PAGE (Manager Only) ===== -->
+      <div class="page manager-only" id="page-employees">
+        <div class="section-header">
+          <div><h2>Employees</h2><p>Overview of all employee leave balances</p></div>
+        </div>
+
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Department</th>
+                <th>Vacation Days</th>
+                <th>Sick Days</th>
+                <th>Personal Days</th>
+                <th>Total Requests</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="employeesBody">
+              <tr><td colspan="7"><div class="empty-state"><div class="empty-icon">👥</div><h4>Loading...</h4></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- end page-content -->
+  </main>
+</div><!-- end app-layout -->
+
+<!-- ==========================================
+     MODALS
+     ========================================== -->
+
+<!-- View Request Modal -->
+<div class="modal-overlay" id="viewModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="viewModalTitle">Leave Request Details</h3>
+      <button class="modal-close" onclick="closeModal('viewModal')">✕</button>
+    </div>
+    <div class="modal-body" id="viewDetailBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('viewModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Approval Modal -->
+<div class="modal-overlay" id="approvalModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="approvalModalTitle">Review Leave Request</h3>
+      <button class="modal-close" onclick="closeModal('approvalModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="approvalDetailBody"></div>
+      <input type="hidden" id="currentApprovalId" />
+      <div class="form-group" style="margin-top:20px">
+        <label for="approvalComment">Manager Comment (optional)</label>
+        <textarea id="approvalComment" placeholder="Add a note for the employee..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('approvalModal')">Cancel</button>
+      <button class="btn btn-danger" id="btnReject">❌ Reject</button>
+      <button class="btn btn-success" id="btnApprove">✅ Approve</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
